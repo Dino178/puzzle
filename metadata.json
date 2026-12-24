@@ -1,0 +1,6 @@
+{
+  "name": "Cipher Vault",
+  "description": "A 200-level mystery escape room adventure with escalating multi-stage puzzles, interactive clues, inventory items, and progressive hints.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

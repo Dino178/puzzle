@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Stores a player's overall escape room progress, unlocked level ceiling, star total, hint token balance, and daily streak.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this profile."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Detective display name shown in the vault profile."
+        },
+        "highestUnlockedLevel": {
+          "type": "integer",
+          "description": "Highest unlocked level number from 1 to 200."
+        },
+        "currentLevel": {
+          "type": "integer",
+          "description": "Most recently played or active level number from 1 to 200."
+        },
+        "totalCompletedLevels": {
+          "type": "integer",
+          "description": "Count of completed levels from 0 to 200."
+        },
+        "totalStars": {
+          "type": "integer",
+          "description": "Cumulative stars earned across all 200 levels (0 to 600)."
+        },
+        "hintTokens": {
+          "type": "integer",
+          "description": "Remaining hint tokens available for revealing progressive puzzle clues."
+        },
+        "totalHintsUsed": {
+          "type": "integer",
+          "description": "Lifetime hints consumed."
+        },
+        "totalPlayTimeSec": {
+          "type": "integer",
+          "description": "Cumulative solve time in seconds."
+        },
+        "dailyStreak": {
+          "type": "integer",
+          "description": "Consecutive days of daily cipher bonus claims."
+        },
+        "lastDailyClaimDay": {
+          "type": "integer",
+          "description": "Epoch day number when daily hint bonus was last claimed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "highestUnlockedLevel",
+        "currentLevel",
+        "totalCompletedLevels",
+        "totalStars",
+        "hintTokens",
+        "totalHintsUsed",
+        "totalPlayTimeSec",
+        "dailyStreak",
+        "lastDailyClaimDay",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelProgress": {
+      "title": "LevelProgress",
+      "description": "Per-level completion record, star rating, best clear time, hints used, and saved multi-stage checkpoint.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this level record."
+        },
+        "levelNumber": {
+          "type": "integer",
+          "description": "Escape room level index between 1 and 200."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the player has escaped this room."
+        },
+        "stars": {
+          "type": "integer",
+          "description": "Star rating achieved on this room (0 to 3)."
+        },
+        "bestTimeSec": {
+          "type": "integer",
+          "description": "Fastest completion time in seconds."
+        },
+        "hintsUsed": {
+          "type": "integer",
+          "description": "Number of hints used in best or current attempt."
+        },
+        "attempts": {
+          "type": "integer",
+          "description": "Total solve attempts for this level."
+        },
+        "unlockedStageIndex": {
+          "type": "integer",
+          "description": "Current saved stage index inside a multi-stage escape room (0 to 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when first recorded (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "levelNumber",
+        "completed",
+        "stars",
+        "bestTimeSec",
+        "hintsUsed",
+        "attempts",
+        "unlockedStageIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DetectiveNote": {
+      "title": "DetectiveNote",
+      "description": "Player-authored field note or cipher deduction scratchpad entry tied to an escape room level.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this note."
+        },
+        "levelNumber": {
+          "type": "integer",
+          "description": "Escape room level number between 1 and 200."
+        },
+        "content": {
+          "type": "string",
+          "description": "Detective scratchpad text (1 to 500 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last edited (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "levelNumber",
+        "content",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Per-user escape room campaign profile and hint economy state."
+    },
+    "/users/{userId}/level_progress/{levelDocId}": {
+      "schema": { "$ref": "#/entities/LevelProgress" },
+      "description": "Per-level completion stars, best times, and multi-stage room checkpoints."
+    },
+    "/users/{userId}/journal_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/DetectiveNote" },
+      "description": "Per-user detective scratchpad notes for decoding complex puzzles."
+    }
+  }
+}

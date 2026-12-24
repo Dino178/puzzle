@@ -1,0 +1,185 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 200 &&
+             data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 200 &&
+             data.totalCompletedLevels is int && data.totalCompletedLevels >= 0 && data.totalCompletedLevels <= 200 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 600 &&
+             data.hintTokens is int && data.hintTokens >= 0 && data.hintTokens <= 999 &&
+             data.totalHintsUsed is int && data.totalHintsUsed >= 0 && data.totalHintsUsed <= 100000 &&
+             data.totalPlayTimeSec is int && data.totalPlayTimeSec >= 0 && data.totalPlayTimeSec <= 100000000 &&
+             data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 10000 &&
+             data.lastDailyClaimDay is int && data.lastDailyClaimDay >= 0 && data.lastDailyClaimDay <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLevelProgress(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 200 &&
+             data.completed is bool &&
+             data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+             data.bestTimeSec is int && data.bestTimeSec >= 0 && data.bestTimeSec <= 86400 &&
+             data.hintsUsed is int && data.hintsUsed >= 0 && data.hintsUsed <= 50 &&
+             data.attempts is int && data.attempts >= 0 && data.attempts <= 10000 &&
+             data.unlockedStageIndex is int && data.unlockedStageIndex >= 0 && data.unlockedStageIndex <= 10 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDetectiveNote(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 200 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'highestUnlockedLevel', 'currentLevel',
+                         'totalCompletedLevels', 'totalStars', 'hintTokens', 'totalHintsUsed',
+                         'totalPlayTimeSec', 'dailyStreak', 'lastDailyClaimDay', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'highestUnlockedLevel', 'currentLevel',
+                         'totalCompletedLevels', 'totalStars', 'hintTokens', 'totalHintsUsed',
+                         'totalPlayTimeSec', 'dailyStreak', 'lastDailyClaimDay', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPlayerProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidPlayerProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Complete level / sync campaign stats
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'highestUnlockedLevel', 'currentLevel', 'totalCompletedLevels',
+                           'totalStars', 'hintTokens', 'totalPlayTimeSec', 'updatedAt'
+                         ]) ||
+                         // Action: Consume hint token
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'hintTokens', 'totalHintsUsed', 'updatedAt'
+                         ]) ||
+                         // Action: Claim daily hint reward
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'hintTokens', 'dailyStreak', 'lastDailyClaimDay', 'updatedAt'
+                         ]) ||
+                         // Action: Update active level or display name
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'currentLevel', 'displayName', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /level_progress/{levelDocId} {
+        allow get: if isValidId(userId) && isValidId(levelDocId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(levelDocId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'levelNumber', 'completed', 'stars',
+                           'bestTimeSec', 'hintsUsed', 'attempts', 'unlockedStageIndex',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'levelNumber', 'completed', 'stars',
+                           'bestTimeSec', 'hintsUsed', 'attempts', 'unlockedStageIndex',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLevelProgress(incoming());
+
+        allow update: if isValidId(userId) &&
+                         isValidId(levelDocId) &&
+                         isOwner(userId) &&
+                         isValidLevelProgress(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().levelNumber == existing().levelNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Record room escape completion or replay improvement
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'completed', 'stars', 'bestTimeSec', 'hintsUsed',
+                             'attempts', 'unlockedStageIndex', 'updatedAt'
+                           ]) ||
+                           // Action: Save mid-level stage checkpoint or attempt counter
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'unlockedStageIndex', 'hintsUsed', 'attempts', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isValidId(userId) && isValidId(levelDocId) && isOwner(userId);
+      }
+
+      match /journal_notes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(noteId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'levelNumber', 'content', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'levelNumber', 'content', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidDetectiveNote(incoming());
+
+        allow update: if isValidId(userId) &&
+                         isValidId(noteId) &&
+                         isOwner(userId) &&
+                         isValidDetectiveNote(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().levelNumber == existing().levelNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'content', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+      }
+    }
+  }
+}

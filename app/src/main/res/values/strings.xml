@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Cipher Vault</string>
+    <string name="auth_tagline">200 Interlocking Chambers. Escalating Ciphers. One Way Out.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_cloud_note">Sign in to sync your 200-level campaign, stars, hint tokens, and detective notes.</string>
+    <string name="home_continue_vault">Continue Vault</string>
+    <string name="home_daily_supply">Daily Cipher Supply</string>
+    <string name="home_claim_tokens">Claim +3</string>
+    <string name="home_claimed">Claimed</string>
+    <string name="room_hints_title">Progressive Hint Console</string>
+    <string name="room_journal_title">Detective Journal &amp; Field Guide</string>
+    <string name="room_inventory_empty">Tap objects in the chamber to collect tools &amp; clues</string>
+    <string name="room_open_lock">Open Stage Lock</string>
+    <string name="victory_title">Chamber Escaped!</string>
+    <string name="victory_next_vault">Enter Next Vault</string>
+    <string name="victory_return_atlas">Return to Vault Atlas</string>
+</resources>
