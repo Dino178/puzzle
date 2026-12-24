@@ -10,14 +10,14 @@ plugins {
 
 android {
   namespace = "com.example"
-  compileSdk { version = release(37) { minorApiLevel = 0 } }
+  compileSdk = 36
 
   defaultConfig {
     applicationId = "com.aistudio.ciphervault.kqvrmx"
     minSdk = 24
-    targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    targetSdk = 36
+    versionCode = 6
+    versionName = "6.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -67,6 +67,11 @@ android {
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
+  }
+  packaging {
+    jniLibs {
+      useLegacyPackaging = false
+    }
   }
 }
 
